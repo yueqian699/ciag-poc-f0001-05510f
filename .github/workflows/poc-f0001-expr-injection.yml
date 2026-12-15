@@ -1,0 +1,53 @@
+# PoC mirror of hedyorg/hedy .github/workflows/update-javascript-on-main.yml
+# Flow F0001: github.event.pull_request.head.ref is interpolated directly into a
+# run: script of a pull_request_target workflow (expression injection).
+#
+# This minimal mirror reproduces ONLY the vulnerable "Determine branch name"
+# step plus a patch-simulation guard. The harmless marker proves injection:
+# an unprivileged contributor opens a PR from a branch whose name contains
+# shell metacharacters; if the injection executes, the injected command
+# prints POC-VERIFIED to stderr.
+name: PoC F0001 expression injection (hedy update-javascript-on-main)
+
+on:
+  pull_request_target:
+    branches: [ main ]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  autopr:
+    runs-on: ubuntu-latest
+    steps:
+    # ---- Verbatim replica of the vulnerable upstream step ----
+    - name: Determine branch name
+      id: branch
+      run: |
+        if [[  "${{ github.event_name }}" == "pull_request"* ]]; then
+          echo "Pull Request"
+          echo "branch=${{ github.event.pull_request.head.ref }}" >> $GITHUB_OUTPUT
+          echo "repo=${{ github.event.pull_request.head.repo.full_name }}" >> $GITHUB_OUTPUT
+        elif [[  "${{ github.event_name }}" == "push" ]]; then
+          echo "Push Event"
+          echo "branch=${{ github.ref }}" >> $GITHUB_OUTPUT
+          echo "repo=${{ github.event.repository.full_name }}" >> $GITHUB_OUTPUT
+        else
+          echo "Unsupported event type!" >&2
+          exit 1
+        fi
+
+    # ---- Patch simulation: read the raw ref via env (no expression in shell)
+    # and reject any branch name that is not a plain git ref name. This is how
+    # a fixed workflow would block the injection.
+    - name: Patched guard (reject non-benign branch names)
+      env:
+        HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      run: |
+        if [[ ! "$HEAD_REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+          echo "PATCHED VERSION BLOCKS INJECTION: rejected branch name" >&2
+          exit 1
+        fi
+        echo "Branch name passed benign-pattern check."

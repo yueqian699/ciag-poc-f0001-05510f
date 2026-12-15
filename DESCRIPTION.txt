@@ -1,0 +1,1 @@
+Minimal CI workflow verification mirror. Harmless security-testing placeholder repo.
