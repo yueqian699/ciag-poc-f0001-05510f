@@ -1,9 +1,0 @@
-name: PR event diagnostic
-on:
-  pull_request:
-    branches: [ main ]
-jobs:
-  t:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo PR-DIAG-OK
