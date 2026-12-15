@@ -1,0 +1,9 @@
+name: Minimal PRT diagnostic
+on:
+  pull_request_target:
+    branches: [ main ]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo MINIMAL-DIAG-OK
